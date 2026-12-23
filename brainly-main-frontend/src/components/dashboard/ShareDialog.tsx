@@ -18,7 +18,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
       setUrl(share ? `${window.location.origin}/share/${data.hash}` : "");
       if (!share) setMessage("Sharing is off. Old links no longer work.");
     } catch {
-      setMessage("That didn't work. Check your connection and try again.");
+      setMessage("That didn’t work. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -30,7 +30,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
         <Icon name="close" />
       </button>
       <h2 className="font-display text-2xl font-semibold">Share your nest</h2>
-      <p className="mt-2 pr-8 leading-relaxed text-twig-soft">Anyone with the link can see everything you've saved. They can't change it.</p>
+      <p className="mt-2 pr-8 leading-relaxed text-twig-soft">Anyone with the link can see everything you’ve saved. They can’t change it.</p>
       {url && (
         <motion.p initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="mt-5 break-all rounded-xl bg-egg-shell p-4">
           {url}

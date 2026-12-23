@@ -4,16 +4,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AccountMenu } from "../components/dashboard/AccountMenu";
 import { DetailDialog } from "../components/dashboard/DetailDialog";
+import { Feed } from "../components/dashboard/Feed";
 import { Filters, type Filter } from "../components/dashboard/Filters";
 import { Icon } from "../components/dashboard/Icons";
 import { MediaCard } from "../components/dashboard/MediaCard";
 import { NestBar } from "../components/dashboard/NestBar";
 import { NestLogo } from "../components/dashboard/NestLogo";
 import { ShareDialog } from "../components/dashboard/ShareDialog";
+import { Topics } from "../components/dashboard/Topics";
+import { ViewSwitch, type View } from "../components/dashboard/ViewSwitch";
 import { useContents, useDeleteContent, useUserProfile, type ContentItem } from "../hooks/useContentQuery";
 import { detectType, isUrl, type MediaType } from "../lib/media";
 
 const UNDO_MS = 5000;
+const VIEW_KEY = "medianest-view";
 const GRID = "grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3";
 
 // Fixed positions, so the shell doesn't reshuffle on every render.
@@ -24,7 +28,26 @@ function matches(item: ContentItem, words: string[]) {
   return words.every((word) => text.includes(word));
 }
 
+function rememberedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "grid" ? "grid" : "feed";
+  } catch {
+    return "feed";
+  }
+}
+
+/** Orders ids differently for each seed, but the same way on every render. */
+function shuffleRank(id: string, seed: number) {
+  let hash = seed * 2654435761;
+  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return (hash ^ (hash >>> 15)) >>> 0;
+}
+
 export function Dashboard() {
+  const [view, setView] = useState<View>(rememberedView);
+  const [topic, setTopic] = useState<string | null>(null);
+  const [shuffle, setShuffle] = useState(0);
+  const results = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [opened, setOpened] = useState<ContentItem | null>(null);
@@ -68,6 +91,33 @@ export function Dashboard() {
     setRemoving(item);
   }
 
+  function changeView(next: View) {
+    setView(next);
+    setTopic(null);
+    setShuffle(0);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Private browsing: the choice lasts until the page closes.
+    }
+  }
+
+  // After a change made far down the feed, go back to where the new results start.
+  function showResults() {
+    if (results.current && results.current.getBoundingClientRect().top < 0) results.current.scrollIntoView();
+  }
+
+  function changeTopic(next: string | null) {
+    setTopic(next);
+    showResults();
+  }
+
+  function reset() {
+    setText("");
+    setFilter("all");
+    setTopic(null);
+  }
+
   function logout() {
     localStorage.removeItem("token");
     queryClient.clear();
@@ -89,7 +139,8 @@ export function Dashboard() {
 
   const query = isUrl(text.trim()) ? "" : text.trim().toLowerCase();
   const words = query.split(/\s+/).filter(Boolean);
-  const shown = kept.filter((c) => (filter === "all" || detectType(c.link) === filter) && matches(c, words));
+  const shown = kept.filter((c) => (filter === "all" || detectType(c.link) === filter) && (!topic || c.tags?.includes(topic)) && matches(c, words));
+  if (shuffle) shown.sort((a, b) => shuffleRank(a._id, shuffle) - shuffleRank(b._id, shuffle));
 
   return (
     <MotionConfig reducedMotion="user">
@@ -104,7 +155,7 @@ export function Dashboard() {
               <button type="button" onClick={() => setSharing(true)} className="ml-auto h-11 rounded-xl bg-white/60 px-4 font-semibold transition hover:bg-white active:scale-95">Share</button>
               <AccountMenu user={user} onLogout={logout} />
             </div>
-            <h1 className="pt-8 font-display text-4xl font-semibold leading-none sm:pt-12 sm:text-6xl">Everything you've saved</h1>
+            <h1 className="pt-8 font-display text-[40px] font-bold leading-none tracking-[-0.035em] sm:pt-12 sm:text-6xl">Everything you’ve saved</h1>
           </div>
         </header>
 
@@ -114,7 +165,7 @@ export function Dashboard() {
             value={text}
             onChange={setText}
             contents={kept}
-            onSaved={() => { setSaves((n) => n + 1); setFilter("all"); }}
+            onSaved={() => { setSaves((n) => n + 1); reset(); setShuffle(0); }}
             onOpen={setOpened}
           />
 
@@ -123,19 +174,28 @@ export function Dashboard() {
               {[1, 2, 3].map((n) => <div key={n} className="aspect-[16/10] animate-pulse rounded-2xl bg-egg-shell" />)}
             </div>
           ) : isError ? (
-            <Message title="Your nest didn't load" body="Check your connection, then try again." action="Try again" onAction={() => refetch()} />
+            <Message title="Your nest didn’t load" body="Check your connection, then try again." action="Try again" onAction={() => refetch()} />
           ) : kept.length === 0 ? (
             <Message title="Nothing saved yet" body="Copy a link to any video, article or post, then paste it in the bar above." action="Paste a link" onAction={() => bar.current?.focus()} />
           ) : (
             <LayoutGroup>
-              <div className="mb-6 mt-7"><Filters counts={counts} total={kept.length} value={filter} onChange={setFilter} /></div>
+              <div ref={results} className="-scroll-mt-3 pt-4" />
+              <div className="sticky top-0 z-20 -mx-4 mb-5 flex items-center gap-3 bg-white px-4 py-3">
+                <div className="min-w-0 flex-1"><Filters counts={counts} total={kept.length} value={filter} onChange={(f) => { setFilter(f); showResults(); }} /></div>
+                <ViewSwitch value={view} onChange={changeView} />
+              </div>
+              {view === "feed" && <Topics items={kept} value={topic} onChange={changeTopic} />}
+              {view === "feed" ? (
+                <Feed items={shown} onDelete={remove} onTopic={changeTopic} onShuffle={() => { setShuffle((n) => n + 1); showResults(); }} />
+              ) : (
               <ul className={GRID}>
                 <AnimatePresence initial={false} mode="popLayout">
                   {shown.map((item) => <MediaCard key={item._id} item={item} onOpen={setOpened} onDelete={remove} />)}
                 </AnimatePresence>
               </ul>
+              )}
               {shown.length === 0 && (
-                <Message title="No matches" body="Try a different word, or look through everything." action="Show everything" onAction={() => { setText(""); setFilter("all"); }} />
+                <Message title="No matches" body="Try a different word, or look through everything." action="Show everything" onAction={reset} />
               )}
               <AnimatePresence>
                 {opened && <DetailDialog key={opened._id} item={opened} onClose={() => setOpened(null)} onDelete={remove} />}
@@ -157,7 +217,7 @@ export function Dashboard() {
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 className="pointer-events-auto relative flex h-14 items-center gap-3 overflow-hidden rounded-2xl bg-twig pl-5 pr-2 text-white"
               >
-                {removing ? "Deleted" : "That didn't delete. Try again."}
+                {removing ? "Deleted" : "That didn’t delete. Try again."}
                 <button type="button" onClick={() => { setRemoving(null); setDeleteFailed(false); }} className="h-11 rounded-xl px-4 font-semibold text-yolk transition hover:bg-white/10 active:scale-95">
                   {removing ? "Undo" : "Close"}
                 </button>

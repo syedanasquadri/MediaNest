@@ -103,7 +103,7 @@ function SavePanel({ url, onSaved }: { url: string; onSaved: () => void }) {
           <button type="submit" disabled={add.isPending} className="h-12 rounded-xl bg-yolk px-6 font-semibold transition hover:brightness-95 active:scale-95 disabled:opacity-60">
             {add.isPending ? "Saving…" : "Save link"}
           </button>
-          {add.isError && <p role="alert" className="text-red-700">That didn't save. Check your connection and try again.</p>}
+          {add.isError && <p role="alert" className="text-red-700">That didn’t save. Check your connection and try again.</p>}
         </div>
       </div>
     </form>

@@ -6,7 +6,7 @@ import { MediaIcon } from "./Icons";
 const PLAY = "absolute inset-0 m-auto grid size-14 place-items-center rounded-full bg-yolk text-twig transition-transform duration-300 ease-out group-hover:scale-110";
 
 /** Each kind of media looks like itself: a page, a player, or a quote. */
-export function Cover({ item }: { item: ContentItem }) {
+export function Cover({ item, large = false }: { item: ContentItem; large?: boolean }) {
   const [broken, setBroken] = useState(false);
   const type = detectType(item.link);
   const image = thumbnailOf(item.link, item.image);
@@ -40,16 +40,16 @@ export function Cover({ item }: { item: ContentItem }) {
   if (type === "link") {
     return (
       <span className="relative block size-full overflow-hidden bg-egg">
-        <span className="absolute inset-x-[14%] bottom-0 top-[16%] translate-y-2 rounded-t-lg bg-white px-5 pt-5 text-left transition-transform duration-300 ease-out group-hover:translate-y-0">
-          <span className="line-clamp-5 font-body text-[15px] leading-snug text-twig">{text}</span>
+        <span className={`absolute inset-x-[14%] bottom-0 top-[16%] translate-y-2 rounded-t-lg bg-white ${large ? "px-7 pt-7" : "px-5 pt-5"} text-left transition-transform duration-300 ease-out group-hover:translate-y-0`}>
+          <span className={`${large ? "line-clamp-[9] text-xl" : "line-clamp-5 text-[15px]"} leading-snug text-twig`}>{text}</span>
         </span>
       </span>
     );
   }
 
   return (
-    <span className="relative flex size-full flex-col justify-between bg-yolk-soft p-5 text-left text-twig">
-      <span className="line-clamp-4 font-display text-xl font-medium leading-tight">{text}</span>
+    <span className={`relative flex size-full flex-col justify-between bg-yolk-soft ${large ? "p-7 sm:p-9" : "p-5"} text-left text-twig`}>
+      <span className={`${large ? "line-clamp-[7] text-3xl sm:text-4xl" : "line-clamp-4 text-xl"} font-semibold leading-tight tracking-tight`}>{text}</span>
       <MediaIcon type={type} className="size-6 transition-transform duration-300 group-hover:-rotate-12" />
     </span>
   );

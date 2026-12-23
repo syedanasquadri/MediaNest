@@ -7,8 +7,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Gabarito Variable"', "system-ui", "sans-serif"],
-        body: ['"Figtree Variable"', "system-ui", "sans-serif"],
+        display: ['"Onest Variable"', "system-ui", "sans-serif"],
+        body: ['"Onest Variable"', "system-ui", "sans-serif"],
       },
       colors: {
         // Robin's egg palette: the shell, the nest and the yolk

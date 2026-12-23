@@ -24,7 +24,7 @@ export function CopyButton({ text, className = "" }: { text: string; className?:
       ) : (
         <Icon name="copy" />
       )}
-      <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy link"}</span>
+      <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Couldn’t copy" : "Copy link"}</span>
     </button>
   );
 }

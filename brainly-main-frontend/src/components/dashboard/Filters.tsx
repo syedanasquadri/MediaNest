@@ -15,7 +15,7 @@ export function Filters({ counts, total, value, onChange }: FiltersProps) {
   const options: [Filter, string, number][] = [["all", "Everything", total], ...types.map((t): [Filter, string, number] => [t, MEDIA_LABELS[t], counts[t] ?? 0])];
 
   return (
-    <div role="group" aria-label="Filter by kind" className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 py-1">
+    <div role="group" aria-label="Filter by kind" className="no-scrollbar flex gap-1 overflow-x-auto">
       {options.map(([key, label, count]) => (
         <button
           key={key}
@@ -25,7 +25,7 @@ export function Filters({ counts, total, value, onChange }: FiltersProps) {
           className="relative h-11 shrink-0 rounded-xl px-4 font-semibold outline-egg-deep transition active:scale-95"
         >
           {value === key && <motion.span layoutId="filter-pill" className="absolute inset-0 bg-egg" style={{ borderRadius: 12 }} transition={{ type: "spring", stiffness: 480, damping: 34 }} />}
-          <span className="relative">{label} <span className="font-normal tabular-nums text-twig-soft">{count}</span></span>
+          <span className="relative">{label} <span className="font-normal text-twig-soft">{count}</span></span>
         </button>
       ))}
     </div>
