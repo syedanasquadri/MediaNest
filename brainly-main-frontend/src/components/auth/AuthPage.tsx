@@ -35,9 +35,12 @@ const FIELD = "h-12 w-full rounded-xl bg-egg-shell px-4 text-base outline-2 outl
 
 function errorMessage(mode: Mode, error: unknown): string {
   if (!axios.isAxiosError(error) || !error.response) return "Couldn’t reach the server. Check your connection and try again.";
-  const { status } = error.response;
+  const { status, data } = error.response;
+  const serverMessage = typeof data?.message === "string" ? data.message : "";
   if (mode === "signup" && status === 409) return "That username is taken. Try another one.";
   if (mode === "signin" && status === 403) return "That username and password don’t match. Check them and try again.";
+  // The server explains what's wrong with the username or password, or that there were too many attempts.
+  if ((status === 400 || status === 429) && serverMessage) return serverMessage;
   if (status === 400) return "Enter a username and a password.";
   return "Something went wrong on the server. Try again in a minute.";
 }
@@ -112,6 +115,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
               <label className="grid gap-1.5">
                 <span className="font-semibold">Username</span>
                 <input
+                  aria-describedby={mode === "signup" ? `${passwordId}-user-hint` : undefined}
                   className={FIELD}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -120,6 +124,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                   spellCheck={false}
                   autoFocus={attempt === 0}
                 />
+                {mode === "signup" && <span id={`${passwordId}-user-hint`} className="text-sm text-twig-soft">3 to 32 letters, numbers, dots, dashes or underscores.</span>}
               </label>
               <div className="grid gap-1.5">
                 <label htmlFor={passwordId} className="font-semibold">Password</label>
@@ -131,6 +136,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    aria-describedby={mode === "signup" ? `${passwordId}-hint` : undefined}
                   />
                   <button
                     type="button"
@@ -142,6 +148,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </span>
+                {mode === "signup" && <span id={`${passwordId}-hint`} className="text-sm text-twig-soft">At least 8 characters.</span>}
               </div>
 
               {error && (

@@ -3,44 +3,57 @@ import { isValidObjectId } from "mongoose";
 import { ContentModel, ContentChunkModel } from "../models";
 import { userMiddleware } from "../middleware/auth.middleware";
 import { resolveUrl } from "../services/scraper.service";
+import { isHost, isHttpUrl } from "../utils";
+
+const TYPES = ["youtube", "twitter", "linkedin", "instagram", "link"];
+const MAX_TAGS = 20;
+
+function optionalText(value: unknown, max: number): string | undefined {
+    return typeof value === "string" ? value.slice(0, max) : undefined;
+}
+
+function optionalUrl(value: unknown): string | undefined {
+    return isHttpUrl(value) ? value : undefined;
+}
 
 export const contentRouter = Router();
 
 contentRouter.post("/content", userMiddleware, async (req: Request, res: Response): Promise<void> => {
-    let { title, link, type, description, image, siteName, favicon } = req.body;
+    const { title } = req.body;
+    let { link, type } = req.body;
 
-    if (!title || !link || !type) {
+    // Only web links: a "javascript:" link would run code when someone opens it.
+    if (typeof title !== "string" || !title.trim() || !isHttpUrl(link)) {
         res.status(400).json({
-            message: "Title, link, and type are required"
+            message: "A title and an http or https link are required"
         });
         return;
     }
+    if (!TYPES.includes(type)) type = "link";
 
     // Auto-detect and resolve shortlinks / canonical URLs
-    if (typeof link === "string") {
-        if (link.includes("lnkd.in")) {
-            link = await resolveUrl(link);
-            type = "linkedin";
-        } else if (link.includes("linkedin.com")) {
-            type = "linkedin";
-        } else if (link.includes("instagram.com") || link.includes("instagr.am")) {
-            type = "instagram";
-            link = link.split("?")[0].replace(/\/+$/, "");
-        }
+    if (isHost(link, "lnkd.in")) {
+        link = await resolveUrl(link);
+        type = "linkedin";
+    } else if (isHost(link, "linkedin.com")) {
+        type = "linkedin";
+    } else if (isHost(link, "instagram.com", "instagr.am")) {
+        type = "instagram";
+        link = link.split("?")[0].replace(/\/+$/, "");
     }
 
-    const tags = Array.isArray(req.body.tags) 
-        ? req.body.tags.filter((t: any) => typeof t === "string") 
+    const tags: string[] = Array.isArray(req.body.tags)
+        ? [...new Set<string>(req.body.tags.filter((t: unknown): t is string => typeof t === "string").map((t: string) => t.trim().slice(0, 40)).filter(Boolean))].slice(0, MAX_TAGS)
         : [];
 
     await ContentModel.create({
-        title,
+        title: title.trim().slice(0, 300),
         link,
         type,
-        description,
-        image,
-        siteName,
-        favicon,
+        description: optionalText(req.body.description, 5000),
+        image: optionalUrl(req.body.image),
+        siteName: optionalText(req.body.siteName, 100),
+        favicon: optionalUrl(req.body.favicon),
         userId: req.userId,
         tags
     });
@@ -84,11 +97,11 @@ contentRouter.patch("/content/:id", userMiddleware, async (req: Request, res: Re
 });
 
 contentRouter.delete("/content", userMiddleware, async (req: Request, res: Response): Promise<void> => {
-    const contentId = req.body.contentId;
+    const contentId = req.body?.contentId;
 
-    if (!contentId) {
+    if (!isValidObjectId(contentId)) {
         res.status(400).json({
-            message: "Content ID is required"
+            message: "A valid content ID is required"
         });
         return;
     }

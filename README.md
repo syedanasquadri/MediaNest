@@ -102,6 +102,7 @@ These run from the scripts in `secBrain/scripts/` but are **not yet triggered wh
 - **Video and post embeds load only when you tap them.** Loading every YouTube, LinkedIn and Instagram embed at once would make the feed slow.
 - **Tags are stored as an indexed list of strings** on each item rather than in a separate collection, so filtering by tag is a single query.
 - **A single tap on a video waits about 280 ms before playing,** so the app can tell a single tap apart from a double tap.
+- **The server never fetches private addresses.** Link previews and article extraction check that every address, including each redirect, points to the public internet, so nobody can use Speckly to reach internal services.
 
 ## Getting started
 
@@ -128,7 +129,9 @@ cp secBrain/.env.example secBrain/.env
 |---|---|---|
 | `PORT` | No | Port for the backend. Defaults to `3001`. |
 | `MONGO_URL` | Yes | Your MongoDB connection string. |
-| `JWT_PASSWORD` | Yes | A long random secret used to sign login tokens. |
+| `JWT_PASSWORD` | Yes | A long random secret used to sign login tokens. The backend won't start without it. Generate one with `openssl rand -base64 32`. |
+| `JWT_EXPIRES_IN` | No | How long a login lasts. Defaults to `7d`. |
+| `CORS_ORIGINS` | In production | Comma-separated sites allowed to call the API from a browser, for example your Vercel address. `*` matches one part of a hostname. Defaults to local Vite dev servers only. |
 | `LOG_LEVEL` | No | Pino log level. Defaults to `info`. |
 | `GEMINI_API_KEY` | No | Used to create embeddings in the ingestion pipeline. |
 | `OPENAI_API_KEY` | No | Used if no Gemini key is set. |
@@ -147,6 +150,12 @@ From the project root, this starts the backend and frontend together:
 npm run dev
 ```
 Then open the address Vite prints, usually `http://localhost:5173`.
+
+### Run the tests
+```bash
+npm test --prefix secBrain
+```
+The backend tests use an in-memory fake of the database, so they don't need MongoDB. GitHub Actions runs them, plus the frontend type check, lint and build, on every pull request.
 
 ### Try the ingestion pipeline
 With a `GEMINI_API_KEY` or `OPENAI_API_KEY` set, and at least one saved item:
@@ -170,7 +179,7 @@ All routes start with `/api/v1`. Routes marked 🔒 need the login token in the 
 | `POST` | `/content` 🔒 | Save a link |
 | `PATCH` | `/content/:id` 🔒 | Heart or unheart a saved item |
 | `DELETE` | `/content` 🔒 | Delete a saved item and its chunks |
-| `GET` | `/preview?url=` | Fetch a link's title, description and image |
+| `GET` | `/preview?url=` 🔒 | Fetch a link's title, description and image (public web addresses only) |
 | `POST` | `/brain/share` 🔒 | Turn your public share link on or off |
 | `GET` | `/brain/:shareLink` | View a shared collection |
 
