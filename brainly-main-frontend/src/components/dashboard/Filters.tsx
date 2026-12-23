@@ -1,18 +1,19 @@
 import { motion } from "motion/react";
 import { MEDIA_LABELS, type MediaType } from "../../lib/media";
 
-export type Filter = "all" | MediaType;
+export type Filter = "all" | "favourites" | MediaType;
 
 interface FiltersProps {
   counts: Partial<Record<MediaType, number>>;
   total: number;
+  favourites: number;
   value: Filter;
   onChange: (filter: Filter) => void;
 }
 
-export function Filters({ counts, total, value, onChange }: FiltersProps) {
+export function Filters({ counts, total, favourites, value, onChange }: FiltersProps) {
   const types = (Object.keys(MEDIA_LABELS) as MediaType[]).filter((t) => counts[t] || t === value);
-  const options: [Filter, string, number][] = [["all", "Everything", total], ...types.map((t): [Filter, string, number] => [t, MEDIA_LABELS[t], counts[t] ?? 0])];
+  const options: [Filter, string, number][] = [["all", "Everything", total], ...(favourites || value === "favourites" ? [["favourites", "Favourites", favourites] as [Filter, string, number]] : []), ...types.map((t): [Filter, string, number] => [t, MEDIA_LABELS[t], counts[t] ?? 0])];
 
   return (
     <div role="group" aria-label="Filter by kind" className="no-scrollbar flex gap-1 overflow-x-auto">

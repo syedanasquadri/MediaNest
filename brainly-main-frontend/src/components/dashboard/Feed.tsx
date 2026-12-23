@@ -9,10 +9,11 @@ interface FeedProps {
   items: ContentItem[];
   onDelete: (item: ContentItem) => void;
   onTopic: (topic: string) => void;
+  onFavourite: (item: ContentItem, favourite: boolean) => void;
   onShuffle: () => void;
 }
 
-export function Feed({ items, onDelete, onTopic, onShuffle }: FeedProps) {
+export function Feed({ items, onDelete, onTopic, onFavourite, onShuffle }: FeedProps) {
   const [limit, setLimit] = useState(PAGE);
   const end = useRef<HTMLDivElement>(null);
   // Starts adding posts well before the reader gets to the last one.
@@ -27,7 +28,7 @@ export function Feed({ items, onDelete, onTopic, onShuffle }: FeedProps) {
     <div className="-mx-4 sm:mx-auto sm:max-w-[560px]">
       <ul className="grid gap-7">
         <AnimatePresence initial={false} mode="popLayout">
-          {items.slice(0, limit).map((item) => <FeedPost key={item._id} item={item} onDelete={onDelete} onTopic={onTopic} />)}
+          {items.slice(0, limit).map((item) => <FeedPost key={item._id} item={item} onDelete={onDelete} onTopic={onTopic} onFavourite={onFavourite} />)}
         </AnimatePresence>
       </ul>
       <div ref={end} />

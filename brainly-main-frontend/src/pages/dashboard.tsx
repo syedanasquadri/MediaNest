@@ -13,7 +13,7 @@ import { NestLogo } from "../components/dashboard/NestLogo";
 import { ShareDialog } from "../components/dashboard/ShareDialog";
 import { Topics } from "../components/dashboard/Topics";
 import { ViewSwitch, type View } from "../components/dashboard/ViewSwitch";
-import { useContents, useDeleteContent, useUserProfile, type ContentItem } from "../hooks/useContentQuery";
+import { useContents, useDeleteContent, useToggleFavourite, useUserProfile, type ContentItem } from "../hooks/useContentQuery";
 import { detectType, isUrl, type MediaType } from "../lib/media";
 
 const UNDO_MS = 5000;
@@ -60,6 +60,7 @@ export function Dashboard() {
   const { data: user } = useUserProfile();
   const { data: contents = [], isLoading, isError, refetch } = useContents();
   const { mutate: deleteContent, variables: deletingId, isPending: isDeleting } = useDeleteContent();
+  const { mutate: toggleFavourite } = useToggleFavourite();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -139,7 +140,7 @@ export function Dashboard() {
 
   const query = isUrl(text.trim()) ? "" : text.trim().toLowerCase();
   const words = query.split(/\s+/).filter(Boolean);
-  const shown = kept.filter((c) => (filter === "all" || detectType(c.link) === filter) && (!topic || c.tags?.includes(topic)) && matches(c, words));
+  const shown = kept.filter((c) => (filter === "all" || (filter === "favourites" ? c.favourite : detectType(c.link) === filter)) && (!topic || c.tags?.includes(topic)) && matches(c, words));
   if (shuffle) shown.sort((a, b) => shuffleRank(a._id, shuffle) - shuffleRank(b._id, shuffle));
 
   return (
@@ -181,12 +182,12 @@ export function Dashboard() {
             <LayoutGroup>
               <div ref={results} className="-scroll-mt-3 pt-4" />
               <div className="sticky top-0 z-20 -mx-4 mb-5 flex items-center gap-3 bg-white px-4 py-3">
-                <div className="min-w-0 flex-1"><Filters counts={counts} total={kept.length} value={filter} onChange={(f) => { setFilter(f); showResults(); }} /></div>
+                <div className="min-w-0 flex-1"><Filters counts={counts} total={kept.length} favourites={kept.filter((c) => c.favourite).length} value={filter} onChange={(f) => { setFilter(f); showResults(); }} /></div>
                 <ViewSwitch value={view} onChange={changeView} />
               </div>
               {view === "feed" && <Topics items={kept} value={topic} onChange={changeTopic} />}
               {view === "feed" ? (
-                <Feed items={shown} onDelete={remove} onTopic={changeTopic} onShuffle={() => { setShuffle((n) => n + 1); showResults(); }} />
+                <Feed items={shown} onDelete={remove} onTopic={changeTopic} onFavourite={(item, favourite) => toggleFavourite({ id: item._id, favourite })} onShuffle={() => { setShuffle((n) => n + 1); showResults(); }} />
               ) : (
               <ul className={GRID}>
                 <AnimatePresence initial={false} mode="popLayout">

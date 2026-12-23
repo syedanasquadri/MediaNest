@@ -9,6 +9,7 @@ const contentSchema = new Schema({
     siteName: String,
     favicon: String,
     tags: { type: [String], default: [], index: true },
+    favourite: { type: Boolean, default: false },
     userId: { type: mongoose.Types.ObjectId, ref: "User", required: true, index: true },
     // AI Ingestion & Search fields (ready for Feature 1 & 2)
     ingestionStatus: {
