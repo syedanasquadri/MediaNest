@@ -1,7 +1,8 @@
 import { motion } from "motion/react";
+import { APP_NAME } from "../../lib/brand";
 
 /** The egg rocks once each time `saves` goes up. */
-export function NestLogo({ saves }: { saves: number }) {
+export function NestLogo({ saves = 0 }: { saves?: number }) {
   return (
     <span className="flex items-center gap-2 font-display text-2xl font-semibold">
       <svg viewBox="0 0 32 32" className="size-9" aria-hidden>
@@ -16,7 +17,7 @@ export function NestLogo({ saves }: { saves: number }) {
         </motion.g>
         <path d="M3 18c2 7 7 11 13 11s11-4 13-11c-4 3-8 4-13 4S7 21 3 18Z" fill="#2b211c" />
       </svg>
-      MediaNest
+      {APP_NAME}
     </span>
   );
 }

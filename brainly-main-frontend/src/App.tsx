@@ -4,10 +4,13 @@ import { Signin } from "./pages/Signin";
 import { Signup } from "./pages/Signup";
 import { ShareView } from "./pages/ShareView";
 import type { ReactNode } from "react";
-import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { getToken } from "./lib/auth";
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  return localStorage.getItem("token") ? children : <Navigate to="/signin" replace />;
+  const { pathname, search } = useLocation();
+  if (getToken()) return children;
+  return <Navigate to={`/signin?next=${encodeURIComponent(pathname + search)}`} replace />;
 }
 
 function App(){

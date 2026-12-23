@@ -10,6 +10,7 @@ import { Icon } from "../components/dashboard/Icons";
 import { MediaCard } from "../components/dashboard/MediaCard";
 import { NestBar } from "../components/dashboard/NestBar";
 import { NestLogo } from "../components/dashboard/NestLogo";
+import { Speckles } from "../components/dashboard/Speckles";
 import { ShareDialog } from "../components/dashboard/ShareDialog";
 import { Topics } from "../components/dashboard/Topics";
 import { ViewSwitch, type View } from "../components/dashboard/ViewSwitch";
@@ -19,9 +20,6 @@ import { detectType, isUrl, type MediaType } from "../lib/media";
 const UNDO_MS = 5000;
 const VIEW_KEY = "medianest-view";
 const GRID = "grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3";
-
-// Fixed positions, so the shell doesn't reshuffle on every render.
-const SPECKLES = Array.from({ length: 46 }, (_, i) => ({ x: (i * 61.8) % 100, y: (i * 37.3 + (i % 5) * 9) % 100, r: 1.5 + (i % 4) }));
 
 function matches(item: ContentItem, words: string[]) {
   const text = [item.title, item.description, item.siteName, item.link, ...(item.tags ?? [])].join(" ").toLowerCase();
@@ -122,7 +120,7 @@ export function Dashboard() {
   function logout() {
     localStorage.removeItem("token");
     queryClient.clear();
-    navigate("/signin");
+    navigate("/");
   }
 
   const kept = useMemo(
@@ -147,9 +145,7 @@ export function Dashboard() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-white pb-24 font-body text-twig">
         <header className="relative bg-egg pb-20">
-          <svg className="absolute inset-0 size-full text-egg-deep/15" aria-hidden>
-            {SPECKLES.map((s, i) => <circle key={i} cx={`${s.x}%`} cy={`${s.y}%`} r={s.r} fill="currentColor" />)}
-          </svg>
+          <Speckles />
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
             <div className="flex items-center gap-2 py-5">
               <NestLogo saves={saves} />
