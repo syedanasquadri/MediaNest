@@ -1,3 +1,4 @@
+import { detectType } from "../lib/media";
 import { useEffect } from "react";
 import { ShareIcon } from "../icons/ShareIcon";
 import { TrashIcon } from "../icons/TrashIcon";
@@ -103,18 +104,12 @@ function getInstagramEmbedUrl(rawUrl: string): string | null {
 }
 
 export function Card({ id, title, link, type, description, image, siteName, favicon, tags, onDelete }: CardProps) {
-    let effectiveType = type;
-    if (type === "link" || !type) {
-        if (link.includes("linkedin.com") || link.includes("lnkd.in")) effectiveType = "linkedin";
-        else if (link.includes("instagram.com") || link.includes("instagr.am")) effectiveType = "instagram";
-        else if (link.includes("youtu.be") || link.includes("youtube.com")) effectiveType = "youtube";
-        else if (link.includes("twitter.com") || link.includes("x.com")) effectiveType = "twitter";
-    }
+    // Whole-hostname matching, so links like dropbox.com aren't mistaken for X posts.
+    const effectiveType = type && type !== "link" ? type : detectType(link);
 
     useEffect(() => {
-        if (effectiveType === "twitter" && (window as any).twttr?.widgets?.load) {
-            (window as any).twttr.widgets.load();
-        }
+        const twttr = (window as Window & { twttr?: { widgets?: { load?: () => void } } }).twttr;
+        if (effectiveType === "twitter") twttr?.widgets?.load?.();
     }, [link, effectiveType]);
 
     const linkedInEmbed = effectiveType === "linkedin" ? getLinkedInEmbedUrl(link) : null;

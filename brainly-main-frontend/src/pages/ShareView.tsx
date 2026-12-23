@@ -4,6 +4,7 @@ import { BACKEND_URL } from "../config";
 import { Card } from "../components/Card";
 import { Logo } from "../icons/Logo";
 import axios from "axios";
+import { APP_NAME } from "../lib/brand";
 
 interface SharedContentItem {
     _id: string;
@@ -64,7 +65,7 @@ export function ShareView() {
                     to="/"
                     className="px-5 py-2.5 rounded-lg bg-purple-600 text-white font-medium text-sm hover:bg-purple-700 transition-colors shadow-sm"
                 >
-                    Back to MediaNest Home
+                    Back to {APP_NAME}
                 </Link>
             </div>
         );
@@ -80,7 +81,7 @@ export function ShareView() {
                             <div className="text-purple-600">
                                 <Logo />
                             </div>
-                            MediaNest
+                            {APP_NAME}
                         </Link>
                         <span className="text-gray-300">|</span>
                         <div className="inline-flex items-center gap-2 bg-purple-50 text-purple-700 px-3 py-1 rounded-full text-sm font-medium border border-purple-100">

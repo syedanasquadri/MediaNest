@@ -3,7 +3,15 @@ import { Home } from "./pages/Home";
 import { Signin } from "./pages/Signin";
 import { Signup } from "./pages/Signup";
 import { ShareView } from "./pages/ShareView";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import type { ReactNode } from "react";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { getToken } from "./lib/auth";
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  if (getToken()) return children;
+  return <Navigate to={`/signin?next=${encodeURIComponent(pathname + search)}`} replace />;
+}
 
 function App(){
  return <BrowserRouter>
@@ -11,7 +19,7 @@ function App(){
     <Route path="/" element={<Home/>}/>
     <Route path="/signup" element={<Signup/>}/>
     <Route path="/signin" element={<Signin/>}/>
-    <Route path="/dashboard" element={<Dashboard/>}/>
+    <Route path="/dashboard" element={<RequireAuth><Dashboard/></RequireAuth>}/>
     <Route path="/share/:shareLink" element={<ShareView/>}/>
   </Routes>
   </BrowserRouter>

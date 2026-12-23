@@ -1,3 +1,16 @@
+@import "@fontsource-variable/onest";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.egg-shape {
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

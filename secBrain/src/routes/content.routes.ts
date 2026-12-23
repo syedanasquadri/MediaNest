@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { isValidObjectId } from "mongoose";
 import { ContentModel, ContentChunkModel } from "../models";
 import { userMiddleware } from "../middleware/auth.middleware";
 import { resolveUrl } from "../services/scraper.service";
@@ -59,6 +60,27 @@ contentRouter.get("/content", userMiddleware, async (req: Request, res: Response
     res.json({
         content
     });
+});
+
+contentRouter.patch("/content/:id", userMiddleware, async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params;
+    const { favourite } = req.body;
+
+    if (!isValidObjectId(id) || typeof favourite !== "boolean") {
+        res.status(400).json({ message: "A valid content ID and a true or false favourite are required" });
+        return;
+    }
+
+    try {
+        const result = await ContentModel.updateOne({ _id: id, userId: req.userId }, { $set: { favourite } });
+        if (result.matchedCount === 0) {
+            res.status(404).json({ message: "Content not found or unauthorized" });
+            return;
+        }
+        res.json({ message: favourite ? "Added to favourites" : "Removed from favourites" });
+    } catch {
+        res.status(500).json({ message: "Failed to update content" });
+    }
 });
 
 contentRouter.delete("/content", userMiddleware, async (req: Request, res: Response): Promise<void> => {

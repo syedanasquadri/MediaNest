@@ -30,7 +30,7 @@ app.use("/api/v1", shareRouter);
 connectDB()
     .then(() => {
         app.listen(PORT, () => {
-            logger.info(`MediaNest Backend listening on port ${PORT}`);
+            logger.info(`Speckly backend listening on port ${PORT}`);
         });
     })
     .catch((err) => {

@@ -6,7 +6,15 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Onest Variable"', "system-ui", "sans-serif"],
+        body: ['"Onest Variable"', "system-ui", "sans-serif"],
+      },
       colors: {
+        // Robin's egg palette: the shell, the nest and the yolk
+        egg: { DEFAULT: "#9fd8dc", deep: "#17626b", shell: "#edf7f7" },
+        twig: { DEFAULT: "#2b211c", soft: "#6a5c54", line: "#e3dedb" },
+        yolk: { DEFAULT: "#ffc531", soft: "#fff0c4" },
         gray: {
           100: "#eeeeef",
           200: "#e6e9ed",
@@ -20,6 +28,9 @@ export default {
       }
     },
   },
-  plugins: [],
+  plugins: [
+    // Styles only for devices that can hover, so touch users never miss a hidden control
+    ({ addVariant }) => addVariant("hoverable", "@media (hover: hover)"),
+  ],
 }
 
