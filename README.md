@@ -8,6 +8,24 @@ Built by [Syed Anas Quadri](https://github.com/syedanasquadri) · [LinkedIn](htt
 
 ---
 
+![Speckly feed: search bar, filters, topic bubbles and the first post](docs/screenshots/feed.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/grid.jpg" alt="Grid view of saved videos, articles and posts"><br><sub>Grid view</sub></td>
+    <td width="50%"><img src="docs/screenshots/save-link.jpg" alt="Pasting a link opens a save panel with a preview, title and tags"><br><sub>Paste a link to save it, with tags</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" alt="Speckly on a phone: the feed, and a double-tap heart on a post" width="520"><br>
+  <sub>On a phone: the feed, and double-tap to heart</sub>
+</p>
+
+<sub>Screenshots use sample data.</sub>
+
+---
+
 ## Why I built it
 
 I save things everywhere: Instagram reels, YouTube videos, LinkedIn posts, articles in browser tabs. They end up scattered across five apps, and I never go back to them. Pocket, the best-known "save it for later" app, shut down in July 2025.
