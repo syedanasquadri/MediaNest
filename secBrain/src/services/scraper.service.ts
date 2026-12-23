@@ -1,4 +1,6 @@
 import ogs from "open-graph-scraper";
+import { readTextCapped, safeFetch } from "../lib/safe-fetch";
+import { isHost } from "../utils";
 
 export interface PreviewData {
     title: string;
@@ -14,15 +16,16 @@ export interface PreviewData {
 const BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 export async function resolveUrl(url: string): Promise<string> {
-    if (!url.includes("lnkd.in")) return url;
+    if (!isHost(url, "lnkd.in")) return url;
 
     try {
-        const response = await fetch(url, {
-            headers: { "user-agent": BROWSER_USER_AGENT },
-            redirect: "follow"
+        // safeFetch follows the redirects itself, checking each address on the way.
+        const { response, url: finalUrl } = await safeFetch(url, {
+            headers: { "user-agent": BROWSER_USER_AGENT }
         });
-        if (response.url && !response.url.includes("lnkd.in")) {
-            return response.url;
+        await response.body?.cancel();
+        if (!isHost(finalUrl, "lnkd.in")) {
+            return finalUrl;
         }
     } catch {
         // Fall back to original URL
@@ -147,19 +150,30 @@ export async function fetchInstagramMetadata(targetUrl: string): Promise<Preview
 }
 
 export async function fetchOpenGraphMetadata(targetUrl: string): Promise<PreviewData> {
-    const { result } = await ogs({
-        url: targetUrl,
-        timeout: 5000,
-        fetchOptions: {
-            headers: { "user-agent": BROWSER_USER_AGENT }
+    // Fetch the page ourselves (blocking private addresses), then let ogs parse the HTML.
+    const { response, url: finalUrl } = await safeFetch(targetUrl, {
+        headers: { "user-agent": BROWSER_USER_AGENT, accept: "text/html,application/xhtml+xml" }
+    }, { timeoutMs: 5000 });
+    if (!response.ok) {
+        await response.body?.cancel();
+        throw new Error(`HTTP ${response.status}`);
+    }
+    const html = await readTextCapped(response);
+    const { result } = await ogs({ html });
+    const absolute = (value?: string) => {
+        if (!value) return "";
+        try {
+            return new URL(value, finalUrl).toString();
+        } catch {
+            return "";
         }
-    });
+    };
 
     const title = result.ogTitle || result.twitterTitle || result.dcTitle || "";
     const description = result.ogDescription || result.twitterDescription || result.dcDescription || "";
-    const image = result.ogImage?.[0]?.url || result.twitterImage?.[0]?.url || "";
+    const image = absolute(result.ogImage?.[0]?.url || result.twitterImage?.[0]?.url);
     const siteName = result.ogSiteName || "";
-    const favicon = result.favicon || "";
+    const favicon = absolute(result.favicon);
 
     return {
         title,
@@ -173,11 +187,11 @@ export async function fetchOpenGraphMetadata(targetUrl: string): Promise<Preview
 }
 
 export async function fetchPreviewMetadata(targetUrl: string): Promise<PreviewData> {
-    if (targetUrl.includes("linkedin.com") || targetUrl.includes("lnkd.in")) {
+    if (isHost(targetUrl, "linkedin.com", "lnkd.in")) {
         return fetchLinkedInMetadata(targetUrl);
     }
 
-    if (targetUrl.includes("instagram.com") || targetUrl.includes("instagr.am")) {
+    if (isHost(targetUrl, "instagram.com", "instagr.am")) {
         return fetchInstagramMetadata(targetUrl);
     }
 

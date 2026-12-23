@@ -1,3 +1,4 @@
+import { readTextCapped, safeFetch } from "../lib/safe-fetch";
 import { YoutubeTranscript } from "youtube-transcript";
 import { Readability } from "@mozilla/readability";
 import { JSDOM } from "jsdom";
@@ -65,16 +66,17 @@ export async function extractYouTubeTranscript(url: string): Promise<ExtractedCo
 
 export async function extractArticleContent(url: string): Promise<ExtractedContent> {
     try {
-        const response = await fetch(url, {
+        const { response, url: finalUrl } = await safeFetch(url, {
             headers: { "user-agent": BROWSER_USER_AGENT }
         });
 
         if (!response.ok) {
+            await response.body?.cancel();
             throw new Error(`HTTP error ${response.status}: ${response.statusText}`);
         }
 
-        const html = await response.text();
-        const dom = new JSDOM(html, { url });
+        const html = await readTextCapped(response, 5_000_000);
+        const dom = new JSDOM(html, { url: finalUrl });
         const reader = new Readability(dom.window.document);
         const article = reader.parse();
 

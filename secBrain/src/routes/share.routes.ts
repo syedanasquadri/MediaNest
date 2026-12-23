@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { LinkModel, ContentModel, UserModel } from "../models";
 import { userMiddleware } from "../middleware/auth.middleware";
-import { random } from "../utils";
+import { randomHash } from "../utils";
 
 export const shareRouter = Router();
 
@@ -18,7 +18,7 @@ shareRouter.post("/brain/share", userMiddleware, async (req: Request, res: Respo
                 });
                 return;
             }
-            const hash = random(10);
+            const hash = randomHash();
             await LinkModel.create({
                 userId: req.userId,
                 hash

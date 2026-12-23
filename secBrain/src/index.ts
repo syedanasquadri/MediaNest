@@ -1,32 +1,14 @@
-import express from "express";
-import cors from "cors";
-import pinoHttp from "pino-http";
-import { PORT } from "./config";
+import { CORS_ORIGINS_SET, PORT } from "./config";
+import { createApp } from "./app";
 import { connectDB } from "./db";
 import { logger } from "./logger";
-import { authRouter } from "./routes/auth.routes";
-import { contentRouter } from "./routes/content.routes";
-import { previewRouter } from "./routes/preview.routes";
-import { shareRouter } from "./routes/share.routes";
 
-const app = express();
+const app = createApp();
 
-app.use(pinoHttp({ logger }));
-app.use(express.json());
-app.use(cors());
+if (!CORS_ORIGINS_SET) {
+    logger.warn("CORS_ORIGINS is not set, so only local dev servers can call the API from a browser.");
+}
 
-// Health check
-app.get("/health", (_req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
-// API Routes
-app.use("/api/v1", authRouter);
-app.use("/api/v1", contentRouter);
-app.use("/api/v1", previewRouter);
-app.use("/api/v1", shareRouter);
-
-// Start server after DB connection
 connectDB()
     .then(() => {
         app.listen(PORT, () => {
