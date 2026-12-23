@@ -14,11 +14,11 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Global response interceptor: redirect to /signin on expired or invalid token
+// Global response interceptor: redirect to /signin when the token is missing, expired or invalid
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 403 && error.response?.data?.message?.includes("token")) {
+    if (error.response?.status === 403 && /token|not signed in/.test(error.response?.data?.message ?? "")) {
       localStorage.removeItem("token");
       if (window.location.pathname !== "/signin" && window.location.pathname !== "/signup") {
         window.location.href = "/signin";

@@ -1,17 +1,29 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
+import type { MediaType } from "../lib/media";
 
 export interface ContentItem {
   _id: string;
   title: string;
   link: string;
-  type: "youtube" | "twitter" | "linkedin" | "link";
+  type: MediaType;
   description?: string;
   image?: string;
   siteName?: string;
   favicon?: string;
   tags?: string[];
   createdAt?: string;
+}
+
+export type NewContent = Pick<ContentItem, "title" | "link" | "type"> &
+  Partial<Pick<ContentItem, "description" | "image" | "siteName" | "favicon" | "tags">>;
+
+export interface LinkPreview {
+  title?: string;
+  description?: string;
+  image?: string;
+  siteName?: string;
+  favicon?: string;
 }
 
 export interface UserProfile {
@@ -40,11 +52,20 @@ export function useUserProfile() {
   });
 }
 
+export function useLinkPreview(url: string) {
+  return useQuery<LinkPreview>({
+    queryKey: ["preview", url],
+    queryFn: async () => (await api.get("/preview", { params: { url } })).data,
+    enabled: url !== "",
+    retry: false,
+  });
+}
+
 export function useAddContent() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: { title: string; link: string; type: string }) => {
+    mutationFn: async (payload: NewContent) => {
       const res = await api.post("/content", payload);
       return res.data;
     },
